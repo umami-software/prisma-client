@@ -26,6 +26,7 @@ export interface UmamiPrismaClientOptions {
 export class UmamiPrismaClient {
   client: PrismaClient;
   hasReplica: boolean;
+  schema?: string;
 
   constructor({
     prismaClient,
@@ -36,11 +37,9 @@ export class UmamiPrismaClient {
     options,
   }: UmamiPrismaClientOptions) {
     const connectionUrl = new URL(url);
+    const schema = connectionUrl.searchParams.get('schema') ?? undefined;
 
-    const adapter = new PrismaPg(
-      { connectionString: url.toString() },
-      { schema: connectionUrl.searchParams.get('schema') ?? undefined },
-    );
+    const adapter = new PrismaPg({ connectionString: url.toString() }, { schema });
 
     const prisma = new prismaClient({
       adapter,
@@ -56,7 +55,6 @@ export class UmamiPrismaClient {
         }),
       );
     }
-    this.hasReplica = !!replicaUrl;
 
     if (logQuery) {
       prisma.$on('query' as never, queryLogger || log);
@@ -65,6 +63,8 @@ export class UmamiPrismaClient {
     log('Prisma initialized');
 
     this.client = prisma;
+    this.hasReplica = !!replicaUrl;
+    this.schema = schema;
   }
 
   async rawQuery(query: string, params: any[] = []) {
